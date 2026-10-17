@@ -1,15 +1,9 @@
 ;; -*- lexical-binding: t -*-
 ;; org mode configuration and setup
 
-;; tecosaur's org-mode version
 (use-package org
-  :ensure ( :remotes ("tecosaur"
-                      :repo "https://git.tecosaur.net/tec/org-mode.git"
-                      :branch "dev"
-                      ;; :depth nil ;; full depth clone
-                      ;; :pin t
-                      ;; :ref "b9637ef14273f35e77ca9efe82fbab178c24993f"
-                      )
+  :ensure ( :repo "https://git.savannah.gnu.org/git/emacs/org-mode.git"
+            :branch "main"
             :files (:defaults "etc"))
   )
 
@@ -42,7 +36,7 @@
   "disable org mode latex previews for current emacs session"
   (interactive)
   (setq *latex-previews-enabled-p* nil)
-  (remove-hook 'org-mode-hook 'org-latex-preview-auto-mode)
+  (remove-hook 'org-mode-hook 'org-latex-preview-mode)
   (setq org-startup-with-latex-preview nil))
 
 (defun toggle-latex-previews ()
@@ -58,11 +52,11 @@
   (if *latex-previews-enabled-p*
       (progn
         (org-latex-preview-clear-overlays)
-        (org-latex-preview-auto-mode -1)
+        (org-latex-preview-mode -1)
         (disable-latex-previews))
     (progn
       (org-latex-preview)
-      (org-latex-preview-auto-mode 1)
+      (org-latex-preview-mode 1)
       (enable-latex-previews))))
 
 ;; bibliography file (i use one global one for everything)
@@ -278,7 +272,7 @@
   ;; make org-open-at-point open link in the same buffer
   (setf (cdr (assoc 'file org-link-frame-setup)) 'find-file)
   ;; enable latex previews everywhere possible and use a custom preamble
-  (setq org-latex-preview-live '(block inline edit-special))
+  (setq org-latex-preview-mode-display-live '(block inline edit-special))
   ;; for previews use private.sty
   ;; (setq org-latex-preview-preamble "\\documentclass[ignorerest=true,varwidth=true,float=true,crop=true,preview=true,multi=true]{standalone}[PACKAGES]\\usepackage{\\string~/.emacs.d/private}")
   (setq org-latex-packages-alist (list "\\usepackage{\\string~/.emacs.d/common}"  "\\usepackage{\\string~/.emacs.d/private}")) ;; use my ~/.emacs.d/common.sty
