@@ -4,13 +4,13 @@
       (file-truename "~/brain")))
 (defconst *notes-dir* (join-path *brain-dir* "/notes"))
 
-(defconst *vol-dir*
-  (or (my-getenv "VOLUME_DIR")
+(defconst *main-dir*
+  (or (my-getenv "MAIN_DIR")
       (file-truename "~/")))
 
-(defconst *data-dir* (join-path *vol-dir* "data"))
+(defconst *data-dir* (join-path *main-dir* "data"))
 
-(defconst *work-dir* (join-path *vol-dir* "work"))
+(defconst *work-dir* (join-path *main-dir* "work"))
 
 ;; used in my elisp scripts for launching mpv
 (defconst *music-dir* (concat (my-getenv "MUSIC_DIR") "/"))

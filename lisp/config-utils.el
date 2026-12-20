@@ -241,70 +241,31 @@
            (idx (get-text-property 0 id-prop key)))
       (elt collection idx))))
 
-;; (defun remove-consult-tofu (str)
-;;   (let ((result))
-;;     (cl-loop for mychar across str
-;;              do (when (not (consult--tofu-p mychar))
-;;                   (setq result (concat result (char-to-string mychar)))))
-;;     result))
-;; this should be faster
-(defun remove-consult-tofu (str)
-  (let ((last-char (elt str (1- (length str)))))
-    (if (consult--tofu-p last-char)
-        (substring str 0 -1)
-      str)))
-
-;; this function is super hacky
+;; this handles duplicates, works as `completing-read-function'
 (defun my-completing-read (prompt collection &optional predicate
                                   require-match initial-input
                                   hist def inherit-input-method)
-  "an alternative to `completing-read' that handles duplicates \"properly\". assumes `minibuffer-allow-text-properties' is set to `t', it doesnt make much sense to use otherwise because the given entries could be identified by a unique text property. this depends on consult (package)"
+  "an alternative to `completing-read' that handles duplicates \"properly\". assumes `minibuffer-allow-text-properties' is set to `t', it doesnt make much sense to use otherwise because the given entries could be identified by a unique text property."
   (let ((new-collection)
         (id-prop 'myid)
-        (should-treat-as-cons (consp (car collection)))
-        (str-to-id-alist))
-    (cl-loop
-     for i from 0
-     for entry in collection
-     do (progn
-          (push (consult--tofu-append
-                 (if should-treat-as-cons
-                     (car entry)
-                   entry)
-                 i)
-                new-collection)
-          (push (cons (if should-treat-as-cons
-                          (car entry)
-                        entry)
-                      i)
-                str-to-id-alist)))
-    (let* ((modified-hist
-            (mapcar
-             (lambda (hist-entry)
-               (let ((myid (alist-get (remove-consult-tofu hist-entry)
-                                      str-to-id-alist
-                                      nil
-                                      nil
-                                      'equal)))
-                 (if myid
-                     (consult--tofu-append hist-entry myid)
-                   hist-entry)))
-             (eval hist)))
-           (key (completing-read-default prompt
-                                         new-collection
-                                         predicate
-                                         require-match
-                                         initial-input
-                                         'modified-hist
-                                         def
-                                         inherit-input-method))
-           (idx (consult--tofu-get key)))
-      (set hist (cons (remove-consult-tofu (car modified-hist))
-                      (eval hist)))
-      (setq a key)
-      (if should-treat-as-cons
-          (car (elt collection idx))
-        (elt collection idx)))))
+        (should-treat-as-cons (consp (car collection))))
+    (dotimes (i (length collection))
+      (let ((entry (elt collection i)))
+        (push (propertize (if should-treat-as-cons (car entry) entry) id-prop i) new-collection)))
+    (let* ((minibuffer-allow-text-properties t)
+           (key (completing-read-default prompt new-collection predicate require-match initial-input hist def inherit-input-method))
+           (idx (get-text-property 0 id-prop key)))
+      (when (not idx)
+        ;; typed input/hist entry, no props, match by string
+        (dotimes (i (length collection))
+          (let ((entry (elt collection i)))
+            (when (equal (if should-treat-as-cons (car entry) entry) key)
+              (setq idx i)))))
+      (if (not idx)
+          key
+        (if should-treat-as-cons
+            (car (elt collection idx))
+          (elt collection idx))))))
 
 ;; https://emacs.stackexchange.com/questions/2298/how-do-i-force-re-evaluation-of-a-defvar
 (defun my/eval-buffer ()
@@ -453,7 +414,7 @@ prompt the user for a coding system."
     (find-file tramp-file-name)))
 
 (defun current-mpv-artist ()
-  (shell-command-to-string "sh -c 'echo \"{ \\\"command\\\": [\\\"get_property\\\", \\\"metadata\\\"] }\" | socat - /tmp/mpv_socket | jq -j .data.artist' 2>/dev/null"))
+  (shell-command-to-string "sh -c 'echo \"{ \\\"command\\\": [\\\"get_property\\\", \\\"metadata\\\"] }\" | socat - $MPV_MAIN_SOCKET_PATH | jq -j .data.artist' 2>/dev/null"))
 
 (defun insert-random-string (&optional num)
   (interactive)
